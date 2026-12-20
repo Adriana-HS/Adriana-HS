@@ -1,0 +1,30 @@
+name: Actualizar actividad del perfil
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: profile-stats
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Actualizar el calendario y los lenguajes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/stats.py
+      - name: Guardar solo los gráficos actualizados
+        run: |
+          git add -- assets/actividad.svg
+          if [ -f assets/activity.svg ]; then git add -- assets/activity.svg; fi
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "Adriana Hernández Severich"
+          git config user.email "198949113+Adriana-HS@users.noreply.github.com"
+          git commit -m "Actualizar actividad y lenguajes del perfil"
+          git push
